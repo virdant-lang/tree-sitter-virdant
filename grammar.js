@@ -58,20 +58,43 @@ function decorated($, ...rest) {
 }
 
 /**
- * Arm bodies, shared by all four of `ModDefStmtWhenArm`,
- * `ModDefStmtMatchArm`, `ExprWhenArm`, and `ExprMatchArm`:
+ * Arm bodies, shared by `IfArm` and `MatchArm` (each of which serves
+ * both as a module statement and as an expression):
  *
- *     "=>" Expr | ModDefStmtBlock | <nested when> | <nested match>
+ *     "=>" Expr | ArmBlock | <nested if> | <nested match> | <nested let>
  *
  * @param {GrammarSymbols<string>} $
- * @param {RuleOrLiteral} nestedWhen
+ * @param {RuleOrLiteral} nestedIf
  * @param {RuleOrLiteral} nestedMatch
+ * @param {RuleOrLiteral} nestedLet
  */
-function armBody($, nestedWhen, nestedMatch) {
+function armBody($, nestedIf, nestedMatch, nestedLet) {
   return choice(
     seq('=>', field('value', $._expression)),
-    field('body', choice($.block, nestedWhen, nestedMatch)),
+    field('body', choice($.arm_block, nestedIf, nestedMatch, nestedLet)),
   );
+}
+
+/**
+ * Component tail shared by all `ModDefStmtComponent` variants:
+ *
+ *     Ident ":" Type DependsonList? [DefaultClause?] [OnClause?] ItBlock?
+ *
+ * @param {GrammarSymbols<string>} $
+ * @param {boolean} withDefault
+ * @param {boolean} withOn
+ */
+function componentRest($, withDefault, withOn) {
+  const parts = [
+    field('name', $.identifier),
+    ':',
+    field('type', $.type),
+    optional(field('dependson', $.dependson_list)),
+  ];
+  if (withDefault) parts.push(optional(field('default', $.default_clause)));
+  if (withOn) parts.push(optional(field('on', $.on_clause)));
+  parts.push(optional(field('body', $.block)));
+  return parts;
 }
 
 module.exports = grammar({
@@ -141,13 +164,14 @@ module.exports = grammar({
     ),
 
     // ModDef := DocString? Annotations "pub"? "ext"? "mod" Ident
-    //           ForClause? "{" ModDefStmt* "}"
+    //           ForClause? Generics? "{" ModDefStmt* "}"
     mod_def: $ => decorated($,
       optional(field('pub', 'pub')),
       optional(field('ext', 'ext')),
       'mod',
       field('name', $.identifier),
       optional(field('for', $.for_clause)),
+      optional(field('generics', $.generics)),
       '{',
       repeat($._mod_stmt),
       '}',
@@ -160,12 +184,13 @@ module.exports = grammar({
     ),
 
     // StructDef := DocString? Annotations "pub"? "struct" "type" Ident
-    //              "{" StructDefStmt* "}"
+    //              Generics? "{" StructDefStmt* "}"
     struct_def: $ => decorated($,
       optional(field('pub', 'pub')),
       'struct',
       'type',
       field('name', $.identifier),
+      optional(field('generics', $.generics)),
       '{',
       repeat($.field_def),
       '}',
@@ -179,12 +204,13 @@ module.exports = grammar({
     ),
 
     // UnionDef := DocString? Annotations "pub"? "union" "type" Ident
-    //             "{" UnionDefStmt* "}"
+    //             Generics? "{" UnionDefStmt* "}"
     union_def: $ => decorated($,
       optional(field('pub', 'pub')),
       'union',
       'type',
       field('name', $.identifier),
+      optional(field('generics', $.generics)),
       '{',
       repeat($.ctor_def),
       '}',
@@ -212,22 +238,26 @@ module.exports = grammar({
     ),
 
     // EnumDef := DocString? Annotations "pub"? "enum" "type" Ident
-    //            "{" EnumDefStmt* "}"
+    //            Generics? "{" EnumDefStmt* "}"
     enum_def: $ => decorated($,
       optional(field('pub', 'pub')),
       'enum',
       'type',
       field('name', $.identifier),
+      optional(field('generics', $.generics)),
       '{',
       repeat($.enumerant_def),
       '}',
     ),
 
-    // EnumDefStmt := DocString? Annotations Ident "=" Expr
+    // EnumDefStmt :=
+    //     DocString? Annotations Ident "=" Expr
+    //   | DocString? Annotations Ident ParamList?
+    //   | DocString? Annotations Ident ParamList "=" Expr
     enumerant_def: $ => decorated($,
       field('name', $.identifier),
-      '=',
-      field('value', $._expression),
+      optional(field('parameters', $.param_list)),
+      optional(seq('=', field('value', $._expression))),
     ),
 
     // BuiltinDef := DocString? Annotations "builtin" "type" Ident Generics?
@@ -242,35 +272,51 @@ module.exports = grammar({
       '}',
     ),
 
-    // Generics := "[" Ident ":" Kind "]"
+    // Generics := "[" KindParamList "]"
+    // KindParamList := (KindParam ",")* KindParam
     generics: $ => seq(
       '[',
+      sepBy1Comma($.kind_param),
+      ']',
+    ),
+
+    // KindParam := Ident ":" Kind
+    kind_param: $ => seq(
       field('name', $.identifier),
       ':',
       field('kind', $.kind),
-      ']',
     ),
 
     // Kind := Ident
     kind: $ => field('name', $.identifier),
 
-    // SocketDef := DocString? Annotations "socket" Ident "{" SocketDefStmt* "}"
+    // SocketDef := DocString? Annotations "socket" Ident Generics?
+    //              "{" SocketDefStmt* "}"
     socket_def: $ => decorated($,
       optional(field('pub', 'pub')),
       'socket',
       field('name', $.identifier),
+      optional(field('generics', $.generics)),
       '{',
       repeat($.channel_def),
       '}',
     ),
 
-    // SocketDefStmt := DocString? Annotations "cosi" Ident ":" Type
-    //                | DocString? Annotations "soci" Ident ":" Type
+    // SocketDefStmt := DocString? Annotations "cosi" Ident ":" Type DependsonList?
+    //                 | DocString? Annotations "soci" Ident ":" Type DependsonList?
     channel_def: $ => decorated($,
       field('direction', choice('cosi', 'soci')),
       field('name', $.identifier),
       ':',
       field('type', $.type),
+      optional(field('dependson', $.dependson_list)),
+    ),
+
+    // DependsonList := "dependson" DependsonPathList
+    // DependsonPathList := (Path ",")* Path
+    dependson_list: $ => seq(
+      'dependson',
+      sepBy1Comma(field('path', $.path)),
     ),
 
     // PlatformDef := DocString? Annotations "platform" Ident
@@ -289,40 +335,39 @@ module.exports = grammar({
     // Module statements
     // =======================================================================
 
-    // ModDefStmt := ModDefStmtComponent | ModDefStmtDriver
-    //             | ModDefStmtInstance | ModDefStmtSocket | ModDefStmtWhen
-    //             | ModDefStmtMatch | ModDefStmtUnused | ModDefStmtDependsOn
+    // ModDefStmt := ModDefStmtCore | If | Match | Let
+    // ModDefStmtCore := Component | Driver | Instance | Socket | Unused | Initial
     _mod_stmt: $ => choice(
       $.component,
       $.driver,
       $.bidirectional_driver,
       $.mod_instance,
       $.socket_instance,
-      $.when_statement,
-      $.match_statement,
       $.unused_statement,
-      $.dependson_statement,
+      $.initial_statement,
+      $.if_expression,
+      $.match_expression,
+      $.let_expression,
     ),
 
     // ModDefStmtComponent :=
-    //     DocString? Annotations "incoming"       Ident ":" Type OnClause? ItBlock?
-    //   | DocString? Annotations "outgoing"       Ident ":" Type OnClause? ItBlock?
-    //   | DocString? Annotations "outgoing" "wire" Ident ":" Type OnClause? ItBlock?
-    //   | DocString? Annotations "outgoing" "reg"  Ident ":" Type OnClause? ItBlock?
-    //   | DocString? Annotations "wire"           Ident ":" Type OnClause? ItBlock?
-    //   | DocString? Annotations "reg"            Ident ":" Type OnClause? ItBlock?
+    //     DocString? Annotations "incoming"         Ident ":" Type DependsonList? OnClause? ItBlock?
+    //   | DocString? Annotations "outgoing"         Ident ":" Type DependsonList? DefaultClause? OnClause? ItBlock?
+    //   | DocString? Annotations "bus"              Ident ":" Type DependsonList? ItBlock?
+    //   | DocString? Annotations "net"              Ident ":" Type DependsonList? ItBlock?
+    //   | DocString? Annotations "outgoing" "wire"  Ident ":" Type DependsonList? DefaultClause? OnClause? ItBlock?
+    //   | DocString? Annotations "outgoing" "reg"   Ident ":" Type DependsonList? DefaultClause? OnClause? ItBlock?
+    //   | DocString? Annotations "wire"             Ident ":" Type DependsonList? OnClause? ItBlock?
+    //   | DocString? Annotations "reg"              Ident ":" Type DependsonList? OnClause? ItBlock?
     component: $ => decorated($,
       choice(
-        'incoming',
-        seq('outgoing', optional(choice('wire', 'reg'))),
-        'wire',
-        'reg',
+        seq('incoming', ...componentRest($, false, true)),
+        seq('outgoing', optional(choice('wire', 'reg')), ...componentRest($, true, true)),
+        seq('wire', ...componentRest($, false, true)),
+        seq('reg', ...componentRest($, false, true)),
+        seq('bus', ...componentRest($, false, false)),
+        seq('net', ...componentRest($, false, false)),
       ),
-      field('name', $.identifier),
-      ':',
-      field('type', $.type),
-      optional(field('on', $.on_clause)),
-      optional(field('body', $.block)),
     ),
 
     // OnClause := "on" Expr
@@ -331,73 +376,116 @@ module.exports = grammar({
       field('clock', $._expression),
     ),
 
-    // ModDefStmtDriver := Path ":=" Expr | Path "<=" Expr
-    driver: $ => seq(
-      field('target', $.path),
-      field('operator', choice(':=', '<=')),
+    // DefaultClause := "default" Expr
+    default_clause: $ => seq(
+      'default',
       field('value', $._expression),
     ),
 
-    // ModDefStmtDriver := Path ":=:" Path
+    // ModDefStmtDriver := Path ":=" Expr | Path "<=" Expr
+    //                   | Path "#=" Expr | Path "#-" Expr
+    driver: $ => seq(
+      field('target', $.path),
+      field('operator', choice(':=', '<=', '#=', '#-')),
+      field('value', $._expression),
+    ),
+
+    // ModDefStmtDriver := Path "#=#" Path | Path ":=:" Path
     bidirectional_driver: $ => seq(
       field('left', $.path),
-      ':=:',
+      field('operator', choice(':=:', '#=#')),
       field('right', $.path),
     ),
 
     // ModDefStmtInstance := DocString? Annotations "mod" Ident "of" Ofness
-    //                       ItBlock?
+    //                       GenericsParams? ItBlock?
     mod_instance: $ => decorated($,
       'mod',
       field('name', $.identifier),
       'of',
       field('module', $.ofness),
+      optional(field('arguments', $.generic_args)),
       optional(field('body', $.block)),
     ),
 
     // ModDefStmtSocket :=
-    //     DocString? Annotations "client" "socket" Ident "of" Ofness ItBlock?
-    //   | DocString? Annotations "server" "socket" Ident "of" Ofness ItBlock?
+    //     DocString? Annotations "client" "socket" Ident "of" Ofness GenericsParams? ItBlock?
+    //   | DocString? Annotations "server" "socket" Ident "of" Ofness GenericsParams? ItBlock?
     socket_instance: $ => decorated($,
       field('role', choice('client', 'server')),
       'socket',
       field('name', $.identifier),
       'of',
       field('socket', $.ofness),
+      optional(field('arguments', $.generic_args)),
       optional(field('body', $.block)),
     ),
 
-    // ModDefStmtWhen := "when" "{" ModDefStmtWhenArm* "}"
-    when_statement: $ => seq(
-      'when',
+    // If := "if" "{" IfArm* "}"
+    // IfArm :=
+    //     "when" Expr ("=>" Expr | ArmBlock | If | Match | Let)
+    //   | "else"      ("=>" Expr | ArmBlock | If | Match | Let)
+    //
+    // `If` serves both as a module statement and as an expression.
+    if_expression: $ => seq(
+      'if',
       '{',
-      repeat(alias($._when_statement_arm, $.when_arm)),
+      repeat(alias($._if_arm, $.when_arm)),
       '}',
     ),
 
-    // ModDefStmtWhenArm :=
-    //     "case" Expr ("=>" Expr | ModDefStmtBlock | ModDefStmtWhen | ModDefStmtMatch)
-    //   | "else"      ("=>" Expr | ModDefStmtBlock | ModDefStmtWhen | ModDefStmtMatch)
-    _when_statement_arm: $ => seq(
-      choice(seq('case', field('condition', $._expression)), 'else'),
-      armBody($, $.when_statement, $.match_statement),
+    _if_arm: $ => seq(
+      choice(seq('when', field('condition', $._expression)), 'else'),
+      armBody($, $.if_expression, $.match_expression, $.let_expression),
     ),
 
-    // ModDefStmtMatch := "match" Expr "{" ModDefStmtMatchArm* "}"
-    match_statement: $ => seq(
+    // Match := "match" Expr "{" MatchArm* "}"
+    // MatchArm :=
+    //     "with" Pat ("=>" Expr | ArmBlock | If | Match | Let)
+    //   | "else"      ("=>" Expr | ArmBlock | If | Match | Let)
+    match_expression: $ => seq(
       'match',
       field('subject', $._expression),
       '{',
-      repeat(alias($._match_statement_arm, $.match_arm)),
+      repeat(alias($._match_arm, $.match_arm)),
       '}',
     ),
 
-    // ModDefStmtMatchArm :=
-    //     "case" Pat ("=>" Expr | ModDefStmtBlock | ModDefStmtWhen | ModDefStmtMatch)
-    //   | "else"     ("=>" Expr | ModDefStmtBlock | ModDefStmtWhen | ModDefStmtMatch)
-    _match_statement_arm: $ => seq(
-      choice(seq('case', field('pattern', $._pattern)), 'else'),
-      armBody($, $.when_statement, $.match_statement),
+    _match_arm: $ => seq(
+      choice(seq('with', field('pattern', $._pattern)), 'else'),
+      armBody($, $.if_expression, $.match_expression, $.let_expression),
+    ),
+
+    // Let :=
+    //     "let" LetBindingList ArmBlock
+    //   | "let" LetBindingList "=>" Expr
+    //   | "let" LetBindingList If
+    //   | "let" LetBindingList Match
+    // LetBindingList := LetBinding | LetBindingList "," LetBinding
+    let_expression: $ => seq(
+      'let',
+      sepBy1Comma(field('binding', $.let_binding)),
+      choice(
+        field('body', $.arm_block),
+        seq('=>', field('value', $._expression)),
+        field('body', choice($.if_expression, $.match_expression)),
+      ),
+    ),
+
+    // LetBinding := Ident ":" Type "=" Expr | Ident "=" Expr
+    let_binding: $ => choice(
+      seq(
+        field('name', $.identifier),
+        ':',
+        field('type', $.type),
+        '=',
+        field('value', $._expression),
+      ),
+      seq(
+        field('name', $.identifier),
+        '=',
+        field('value', $._expression),
+      ),
     ),
 
     // ModDefStmtUnused := "unused" Path
@@ -406,11 +494,12 @@ module.exports = grammar({
       field('path', $.path),
     ),
 
-    // ModDefStmtDependsOn := Path "dependson" Path
-    dependson_statement: $ => seq(
-      field('left', $.path),
-      'dependson',
-      field('right', $.path),
+    // ModDefStmtInitial := "initial" Path "<=" Expr
+    initial_statement: $ => seq(
+      'initial',
+      field('target', $.path),
+      '<=',
+      field('value', $._expression),
     ),
 
     // ModDefStmtBlock := "{" ModDefStmt* "}"
@@ -419,6 +508,56 @@ module.exports = grammar({
       '{',
       repeat($._mod_stmt),
       '}',
+    ),
+
+    // ArmBlock :=
+    //     "{" ModDefStmt* "}"
+    //   | "{" ArmBlockExpr "}"
+    //
+    // A single-expression arm block body: `{ <expr> }`.  This mirrors the
+    // ordinary expression chain except that the top-level comparison may
+    // not use `<=`, which at block-item position is a latched driver
+    // (`lhs <= rhs`), not a comparison.  A top-level `<=` comparison in
+    // this position must be parenthesized.
+    arm_block: $ => seq(
+      '{',
+      choice(
+        repeat($._mod_stmt),
+        field('value', $._arm_block_expr),
+      ),
+      '}',
+    ),
+
+    // ArmBlockExpr := ArmBlockExpr BinOpLogical ArmBlockCompare | ArmBlockCompare
+    _arm_block_expr: $ => choice(
+      prec.left(PREC.logical, seq(
+        field('left', $._arm_block_expr),
+        field('operator', choice('&&', '||', '^^')),
+        field('right', $._arm_block_compare),
+      )),
+      $._arm_block_compare,
+    ),
+
+    // ArmBlockCompare := ArmBlockCompare BinOpCompareNoLe ExprBinOpAdditive
+    //                  | ExprBinOpAdditive
+    // BinOpCompareNoLe := "<" | ">" | ">=" | "==" | "!="
+    _arm_block_compare: $ => choice(
+      prec.left(PREC.compare, seq(
+        field('left', $._arm_block_compare),
+        field('operator', choice('<', '>', '>=', '==', '!=')),
+        field('right', $._arm_block_additive),
+      )),
+      $._arm_block_additive,
+    ),
+
+    // ExprBinOpAdditive chain (shared with the main expression grammar)
+    _arm_block_additive: $ => choice(
+      prec.left(PREC.additive, seq(
+        field('left', $._arm_block_additive),
+        field('operator', choice('+', '+.', '-', '-.', '&', '|', '^')),
+        field('right', $._unary_operand),
+      )),
+      $._unary_operand,
     ),
 
     // =======================================================================
@@ -431,10 +570,12 @@ module.exports = grammar({
       optional(field('arguments', $.generic_args)),
     ),
 
-    // GenericsParams := "[" Nat "]" | "[" Type "]"
+    // GenericsParams := "[" GenericsArgList "]"
+    // GenericsArgList := (GenericsArg ",")* GenericsArg
+    // GenericsArg := Nat | Type
     generic_args: $ => seq(
       '[',
-      field('argument', choice($.nat_literal, $.type)),
+      sepBy1Comma(field('argument', choice($.nat_literal, $.type))),
       ']',
     ),
 
@@ -452,26 +593,28 @@ module.exports = grammar({
     // Expressions
     // =======================================================================
 
-    // Expr := ExprWhen | ExprMatch | ExprStruct | ExprBinOpLogical
+    // Expr := If | Match | Let | ExprStruct | ExprBinOpLogical
     _expression: $ => choice(
-      $.when_expression,
+      $.if_expression,
       $.match_expression,
+      $.let_expression,
       $.struct_expression,
       $._operand,
     ),
 
     // ExprBinOpLogical / ExprBinOpCompare / ExprBinOpAdditive / ExprUnOp
     //
-    // Note: `when`, `match`, and `${ ... }` can not appear as an operand
-    // without parentheses.
+    // Note: `if`, `match`, `let`, and `${ ... }` can not appear as an
+    // operand without parentheses.
     _operand: $ => choice(
       $.binary_expression,
       $._unary_operand,
     ),
 
-    // ExprUnOp := UnOp ExprUnOp | ExprAscription
+    // ExprUnOp := UnOp ExprUnOp | "tap" Path | ExprAscription
     _unary_operand: $ => choice(
       $.unary_expression,
+      $.tap_expression,
       $.ascription_expression,
       $._primary_expression,
     ),
@@ -483,7 +626,7 @@ module.exports = grammar({
       const table = [
         [PREC.logical, choice('&&', '||', '^^')],
         [PREC.compare, choice('<', '<=', '>', '>=', '==', '!=')],
-        [PREC.additive, choice('+', '-', '&', '|', '^')],
+        [PREC.additive, choice('+', '+.', '-', '-.', '&', '|', '^')],
       ];
       return choice(...table.map(([precedence, operator]) =>
         prec.left(/** @type {number} */ (precedence), seq(
@@ -494,11 +637,17 @@ module.exports = grammar({
       ));
     },
 
-    // ExprUnOp := UnOp ExprUnOp
+    // ExprUnOp := UnOp ExprUnOp | "tap" Path
     // UnOp := "-" | "~" | "!"
     unary_expression: $ => seq(
       field('operator', choice('-', '~', '!')),
       field('operand', $._unary_operand),
+    ),
+
+    // ExprUnOp := "tap" Path
+    tap_expression: $ => seq(
+      'tap',
+      field('value', $.path),
     ),
 
     // ExprAscription := ExprPrimary ":" Type
@@ -633,39 +782,6 @@ module.exports = grammar({
       field('name', $.identifier),
       '=',
       field('value', $._expression),
-    ),
-
-    // ExprWhen := "when" "{" ExprWhenArm* "}"
-    when_expression: $ => seq(
-      'when',
-      '{',
-      repeat(alias($._when_expression_arm, $.when_arm)),
-      '}',
-    ),
-
-    // ExprWhenArm :=
-    //     "case" Expr ("=>" Expr | ModDefStmtBlock | ExprWhen | ExprMatch)
-    //   | "else"      ("=>" Expr | ModDefStmtBlock | ExprWhen | ExprMatch)
-    _when_expression_arm: $ => seq(
-      choice(seq('case', field('condition', $._expression)), 'else'),
-      armBody($, $.when_expression, $.match_expression),
-    ),
-
-    // ExprMatch := "match" Expr "{" ExprMatchArm* "}"
-    match_expression: $ => seq(
-      'match',
-      field('subject', $._expression),
-      '{',
-      repeat(alias($._match_expression_arm, $.match_arm)),
-      '}',
-    ),
-
-    // ExprMatchArm :=
-    //     "case" Pat ("=>" Expr | ModDefStmtBlock | ExprWhen | ExprMatch)
-    //   | "else"     ("=>" Expr | ModDefStmtBlock | ExprWhen | ExprMatch)
-    _match_expression_arm: $ => seq(
-      choice(seq('case', field('pattern', $._pattern)), 'else'),
-      armBody($, $.when_expression, $.match_expression),
     ),
 
     // Path := Ident ("." Ident)* | "it" ("." Ident)*
