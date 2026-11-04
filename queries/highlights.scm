@@ -54,7 +54,7 @@
 
 [
   "ext"
-  "export"
+  "pub"
   "incoming"
   "outgoing"
   "wire"

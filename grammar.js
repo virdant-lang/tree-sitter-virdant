@@ -140,11 +140,11 @@ module.exports = grammar({
       $.platform_def,
     ),
 
-    // ModDef := DocString? Annotations "ext"? "export"? "mod" Ident
+    // ModDef := DocString? Annotations "pub"? "ext"? "mod" Ident
     //           ForClause? "{" ModDefStmt* "}"
     mod_def: $ => decorated($,
+      optional(field('pub', 'pub')),
       optional(field('ext', 'ext')),
-      optional(field('export', 'export')),
       'mod',
       field('name', $.identifier),
       optional(field('for', $.for_clause)),
@@ -159,9 +159,10 @@ module.exports = grammar({
       field('platform', $.ofness),
     ),
 
-    // StructDef := DocString? Annotations "struct" "type" Ident
+    // StructDef := DocString? Annotations "pub"? "struct" "type" Ident
     //              "{" StructDefStmt* "}"
     struct_def: $ => decorated($,
+      optional(field('pub', 'pub')),
       'struct',
       'type',
       field('name', $.identifier),
@@ -177,9 +178,10 @@ module.exports = grammar({
       field('type', $.type),
     ),
 
-    // UnionDef := DocString? Annotations "union" "type" Ident
+    // UnionDef := DocString? Annotations "pub"? "union" "type" Ident
     //             "{" UnionDefStmt* "}"
     union_def: $ => decorated($,
+      optional(field('pub', 'pub')),
       'union',
       'type',
       field('name', $.identifier),
@@ -209,9 +211,10 @@ module.exports = grammar({
       field('type', $.type),
     ),
 
-    // EnumDef := DocString? Annotations "enum" "type" Ident
+    // EnumDef := DocString? Annotations "pub"? "enum" "type" Ident
     //            "{" EnumDefStmt* "}"
     enum_def: $ => decorated($,
+      optional(field('pub', 'pub')),
       'enum',
       'type',
       field('name', $.identifier),
@@ -230,6 +233,7 @@ module.exports = grammar({
     // BuiltinDef := DocString? Annotations "builtin" "type" Ident Generics?
     //               "{" "}"
     builtin_def: $ => decorated($,
+      optional(field('pub', 'pub')),
       'builtin',
       'type',
       field('name', $.identifier),
@@ -252,6 +256,7 @@ module.exports = grammar({
 
     // SocketDef := DocString? Annotations "socket" Ident "{" SocketDefStmt* "}"
     socket_def: $ => decorated($,
+      optional(field('pub', 'pub')),
       'socket',
       field('name', $.identifier),
       '{',
@@ -272,6 +277,7 @@ module.exports = grammar({
     //                "{" PlatformStmt* "}"
     // PlatformStmt := ModDefStmtComponent
     platform_def: $ => decorated($,
+      optional(field('pub', 'pub')),
       'platform',
       field('name', $.identifier),
       '{',
