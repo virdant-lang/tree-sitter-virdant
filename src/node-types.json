@@ -152,6 +152,10 @@
         "named": true
       },
       {
+        "type": "indexed_driver",
+        "named": true
+      },
+      {
         "type": "initial_statement",
         "named": true
       },
@@ -161,6 +165,10 @@
       },
       {
         "type": "match_expression",
+        "named": true
+      },
+      {
+        "type": "memory_component",
         "named": true
       },
       {
@@ -1275,6 +1283,14 @@
             "named": false
           },
           {
+            "type": "incoming",
+            "named": false
+          },
+          {
+            "type": "outgoing",
+            "named": false
+          },
+          {
             "type": "soci",
             "named": false
           }
@@ -1323,6 +1339,16 @@
           {
             "type": "annotation",
             "named": true
+          }
+        ]
+      },
+      "async": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "async",
+            "named": false
           }
         ]
       },
@@ -1684,6 +1710,16 @@
           {
             "type": "annotation",
             "named": true
+          }
+        ]
+      },
+      "builtin": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "builtin",
+            "named": false
           }
         ]
       },
@@ -2120,6 +2156,56 @@
     }
   },
   {
+    "type": "indexed_driver",
+    "named": true,
+    "fields": {
+      "index": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "_expression",
+            "named": true
+          }
+        ]
+      },
+      "operator": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": ":=",
+            "named": false
+          },
+          {
+            "type": "<=",
+            "named": false
+          }
+        ]
+      },
+      "target": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "path",
+            "named": true
+          }
+        ]
+      },
+      "value": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "_expression",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
     "type": "initial_statement",
     "named": true,
     "fields": {
@@ -2342,6 +2428,125 @@
     }
   },
   {
+    "type": "memory_block",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "driver",
+          "named": true
+        },
+        {
+          "type": "if_expression",
+          "named": true
+        },
+        {
+          "type": "indexed_driver",
+          "named": true
+        },
+        {
+          "type": "initial_statement",
+          "named": true
+        },
+        {
+          "type": "let_expression",
+          "named": true
+        },
+        {
+          "type": "match_expression",
+          "named": true
+        },
+        {
+          "type": "on_region",
+          "named": true
+        },
+        {
+          "type": "unused_statement",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "memory_component",
+    "named": true,
+    "fields": {
+      "annotation": {
+        "multiple": true,
+        "required": false,
+        "types": [
+          {
+            "type": "annotation",
+            "named": true
+          }
+        ]
+      },
+      "body": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "memory_block",
+            "named": true
+          }
+        ]
+      },
+      "depth": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "_expression",
+            "named": true
+          }
+        ]
+      },
+      "doc": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "doc_string",
+            "named": true
+          }
+        ]
+      },
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      },
+      "on": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "on_clause",
+            "named": true
+          }
+        ]
+      },
+      "type": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "type",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
     "type": "mod_def",
     "named": true,
     "fields": {
@@ -2352,6 +2557,16 @@
           {
             "type": "annotation",
             "named": true
+          }
+        ]
+      },
+      "builtin": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "builtin",
+            "named": false
           }
         ]
       },
@@ -2536,6 +2751,32 @@
     }
   },
   {
+    "type": "on_region",
+    "named": true,
+    "fields": {
+      "body": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "block",
+            "named": true
+          }
+        ]
+      },
+      "clock": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "_expression",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
     "type": "package_doc",
     "named": true,
     "fields": {},
@@ -2672,6 +2913,16 @@
           {
             "type": "annotation",
             "named": true
+          }
+        ]
+      },
+      "builtin": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "builtin",
+            "named": false
           }
         ]
       },
@@ -2823,6 +3074,16 @@
           }
         ]
       },
+      "builtin": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "builtin",
+            "named": false
+          }
+        ]
+      },
       "doc": {
         "multiple": false,
         "required": false,
@@ -2938,6 +3199,14 @@
             "named": false
           },
           {
+            "type": "forward",
+            "named": false
+          },
+          {
+            "type": "reverse",
+            "named": false
+          },
+          {
             "type": "server",
             "named": false
           }
@@ -2949,6 +3218,16 @@
         "types": [
           {
             "type": "ofness",
+            "named": true
+          }
+        ]
+      },
+      "where": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "where_clause",
             "named": true
           }
         ]
@@ -3016,6 +3295,16 @@
           {
             "type": "annotation",
             "named": true
+          }
+        ]
+      },
+      "builtin": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "builtin",
+            "named": false
           }
         ]
       },
@@ -3255,6 +3544,16 @@
           }
         ]
       },
+      "builtin": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "builtin",
+            "named": false
+          }
+        ]
+      },
       "doc": {
         "multiple": false,
         "required": false,
@@ -3365,6 +3664,47 @@
         "types": [
           {
             "type": "_expression",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "where_clause",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "where_clause_item",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "where_clause_item",
+    "named": true,
+    "fields": {
+      "carrier": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "path",
+            "named": true
+          }
+        ]
+      },
+      "dependson": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "dependson_list",
             "named": true
           }
         ]
@@ -3516,6 +3856,10 @@
     "named": false
   },
   {
+    "type": "async",
+    "named": false
+  },
+  {
     "type": "builtin",
     "named": false
   },
@@ -3585,6 +3929,10 @@
     "named": false
   },
   {
+    "type": "forward",
+    "named": false
+  },
+  {
     "type": "hole",
     "named": true
   },
@@ -3621,6 +3969,10 @@
     "named": false
   },
   {
+    "type": "memory",
+    "named": false
+  },
+  {
     "type": "mod",
     "named": false
   },
@@ -3654,6 +4006,10 @@
   },
   {
     "type": "reg",
+    "named": false
+  },
+  {
+    "type": "reverse",
     "named": false
   },
   {
@@ -3698,6 +4054,10 @@
   },
   {
     "type": "when",
+    "named": false
+  },
+  {
+    "type": "where",
     "named": false
   },
   {

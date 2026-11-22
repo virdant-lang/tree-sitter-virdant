@@ -5,6 +5,9 @@
  * (summarized in `GRAMMAR.txt`) and the Logos lexer in
  * `virdant/src/syntax/token.rs`.  Each rule is annotated with the
  * production(s) it corresponds to.
+ *
+ * Note: `cosi`/`soci` and `client`/`server` are legacy spellings kept as
+ * aliases of `outgoing`/`incoming` and `forward`/`reverse`.
  */
 
 /// <reference types="tree-sitter-cli/dsl" />
@@ -83,8 +86,9 @@ function armBody($, nestedIf, nestedMatch, nestedLet) {
  * @param {GrammarSymbols<string>} $
  * @param {boolean} withDefault
  * @param {boolean} withOn
+ * @param {boolean} withAsync
  */
-function componentRest($, withDefault, withOn) {
+function componentRest($, withDefault, withOn, withAsync) {
   const parts = [
     field('name', $.identifier),
     ':',
@@ -93,6 +97,7 @@ function componentRest($, withDefault, withOn) {
   ];
   if (withDefault) parts.push(optional(field('default', $.default_clause)));
   if (withOn) parts.push(optional(field('on', $.on_clause)));
+  if (withAsync) parts.push(optional(field('async', 'async')));
   parts.push(optional(field('body', $.block)));
   return parts;
 }
@@ -108,6 +113,14 @@ module.exports = grammar({
   ],
 
   word: $ => $.identifier,
+
+  // At statement position, `path [ ... ]` may either begin an indexed driver
+  // (`path[i] <= x`) or the leading atom of an arm-block expression
+  // (`{ path[i] : T }`).  The compiler's LR(1) parser resolves this with one
+  // token of lookahead; the GLR parser defers the decision instead.
+  conflicts: $ => [
+    [$.indexed_driver, $._atom],
+  ],
 
   supertypes: $ => [
     $._item,
@@ -163,11 +176,12 @@ module.exports = grammar({
       $.platform_def,
     ),
 
-    // ModDef := DocString? Annotations "pub"? "ext"? "mod" Ident
+    // ModDef := DocString? Annotations "pub"? "ext"? "builtin"? "mod" Ident
     //           ForClause? Generics? "{" ModDefStmt* "}"
     mod_def: $ => decorated($,
       optional(field('pub', 'pub')),
       optional(field('ext', 'ext')),
+      optional(field('builtin', 'builtin')),
       'mod',
       field('name', $.identifier),
       optional(field('for', $.for_clause)),
@@ -183,10 +197,11 @@ module.exports = grammar({
       field('platform', $.ofness),
     ),
 
-    // StructDef := DocString? Annotations "pub"? "struct" "type" Ident
+    // StructDef := DocString? Annotations "pub"? "builtin"? "struct" "type" Ident
     //              Generics? "{" StructDefStmt* "}"
     struct_def: $ => decorated($,
       optional(field('pub', 'pub')),
+      optional(field('builtin', 'builtin')),
       'struct',
       'type',
       field('name', $.identifier),
@@ -203,10 +218,11 @@ module.exports = grammar({
       field('type', $.type),
     ),
 
-    // UnionDef := DocString? Annotations "pub"? "union" "type" Ident
+    // UnionDef := DocString? Annotations "pub"? "builtin"? "union" "type" Ident
     //             Generics? "{" UnionDefStmt* "}"
     union_def: $ => decorated($,
       optional(field('pub', 'pub')),
+      optional(field('builtin', 'builtin')),
       'union',
       'type',
       field('name', $.identifier),
@@ -237,10 +253,11 @@ module.exports = grammar({
       field('type', $.type),
     ),
 
-    // EnumDef := DocString? Annotations "pub"? "enum" "type" Ident
+    // EnumDef := DocString? Annotations "pub"? "builtin"? "enum" "type" Ident
     //            Generics? "{" EnumDefStmt* "}"
     enum_def: $ => decorated($,
       optional(field('pub', 'pub')),
+      optional(field('builtin', 'builtin')),
       'enum',
       'type',
       field('name', $.identifier),
@@ -290,10 +307,11 @@ module.exports = grammar({
     // Kind := Ident
     kind: $ => field('name', $.identifier),
 
-    // SocketDef := DocString? Annotations "socket" Ident Generics?
-    //              "{" SocketDefStmt* "}"
+    // SocketDef := DocString? Annotations "pub"? "builtin"? "socket" Ident
+    //              Generics? "{" SocketDefStmt* "}"
     socket_def: $ => decorated($,
       optional(field('pub', 'pub')),
+      optional(field('builtin', 'builtin')),
       'socket',
       field('name', $.identifier),
       optional(field('generics', $.generics)),
@@ -302,10 +320,13 @@ module.exports = grammar({
       '}',
     ),
 
-    // SocketDefStmt := DocString? Annotations "cosi" Ident ":" Type DependsonList?
-    //                 | DocString? Annotations "soci" Ident ":" Type DependsonList?
+    // SocketDefStmt :=
+    //     DocString? Annotations CosiKw Ident ":" Type DependsonList?
+    //   | DocString? Annotations SociKw Ident ":" Type DependsonList?
+    // CosiKw := "cosi" | "outgoing"
+    // SociKw := "soci" | "incoming"
     channel_def: $ => decorated($,
-      field('direction', choice('cosi', 'soci')),
+      field('direction', choice('cosi', 'outgoing', 'soci', 'incoming')),
       field('name', $.identifier),
       ':',
       field('type', $.type),
@@ -319,11 +340,12 @@ module.exports = grammar({
       sepBy1Comma(field('path', $.path)),
     ),
 
-    // PlatformDef := DocString? Annotations "platform" Ident
+    // PlatformDef := DocString? Annotations "pub"? "builtin"? "platform" Ident
     //                "{" PlatformStmt* "}"
     // PlatformStmt := ModDefStmtComponent
     platform_def: $ => decorated($,
       optional(field('pub', 'pub')),
+      optional(field('builtin', 'builtin')),
       'platform',
       field('name', $.identifier),
       '{',
@@ -336,10 +358,13 @@ module.exports = grammar({
     // =======================================================================
 
     // ModDefStmt := ModDefStmtCore | If | Match | Let
-    // ModDefStmtCore := Component | Driver | Instance | Socket | Unused | Initial
+    // ModDefStmtCore := Component | Memory | Driver | IndexedDriver
+    //                 | Instance | Socket | Unused | Initial
     _mod_stmt: $ => choice(
       $.component,
+      $.memory_component,
       $.driver,
+      $.indexed_driver,
       $.bidirectional_driver,
       $.mod_instance,
       $.socket_instance,
@@ -361,13 +386,55 @@ module.exports = grammar({
     //   | DocString? Annotations "reg"              Ident ":" Type DependsonList? OnClause? ItBlock?
     component: $ => decorated($,
       choice(
-        seq('incoming', ...componentRest($, false, true)),
-        seq('outgoing', optional(choice('wire', 'reg')), ...componentRest($, true, true)),
-        seq('wire', ...componentRest($, false, true)),
-        seq('reg', ...componentRest($, false, true)),
-        seq('bus', ...componentRest($, false, false)),
-        seq('net', ...componentRest($, false, false)),
+        seq('incoming', ...componentRest($, false, true, true)),
+        seq('outgoing', ...componentRest($, true, true, true)),
+        seq('outgoing', 'wire', ...componentRest($, true, true, true)),
+        seq('outgoing', 'reg', ...componentRest($, true, true, false)),
+        seq('wire', ...componentRest($, false, true, true)),
+        seq('reg', ...componentRest($, false, true, false)),
+        seq('bus', ...componentRest($, false, false, false)),
+        seq('net', ...componentRest($, false, false, false)),
       ),
+    ),
+
+    // ModDefStmtMemory := DocString? Annotations "memory" Ident "[" Expr "]"
+    //                      ":" Type OnClause? MemoryBlock?
+    // MemoryBlock := "{" MemoryBlockStmt* "}"
+    memory_component: $ => decorated($,
+      'memory',
+      field('name', $.identifier),
+      '[',
+      field('depth', $._expression),
+      ']',
+      ':',
+      field('type', $.type),
+      optional(field('on', $.on_clause)),
+      optional(field('body', $.memory_block)),
+    ),
+
+    // MemoryBlockStmt := ModDefStmtDriver | ModDefStmtIndexedDriver
+    //                  | ModDefStmtUnused | ModDefStmtInitial
+    //                  | If | Match | Let | ModDefStmtOnRegion
+    memory_block: $ => seq(
+      '{',
+      repeat(choice(
+        $.driver,
+        $.indexed_driver,
+        $.unused_statement,
+        $.initial_statement,
+        $.if_expression,
+        $.match_expression,
+        $.let_expression,
+        $.on_region,
+      )),
+      '}',
+    ),
+
+    // ModDefStmtOnRegion := "on" Expr ModDefStmtBlock
+    on_region: $ => seq(
+      'on',
+      field('clock', $._expression),
+      field('body', $.block),
     ),
 
     // OnClause := "on" Expr
@@ -390,6 +457,23 @@ module.exports = grammar({
       field('value', $._expression),
     ),
 
+    // ModDefStmtIndexedDriver :=
+    //     Path "[" "dyn" Expr "]" "<=" Expr
+    //   | Path "[" "dyn" Expr "]" ":=" Expr
+    //   | Path "[" Nat "]" "<=" Expr
+    //   | Path "[" Nat "]" ":=" Expr
+    indexed_driver: $ => seq(
+      field('target', $.path),
+      '[',
+      choice(
+        seq('dyn', field('index', $._expression)),
+        field('index', $.nat_literal),
+      ),
+      ']',
+      field('operator', choice(':=', '<=')),
+      field('value', $._expression),
+    ),
+
     // ModDefStmtDriver := Path "#=#" Path | Path ":=:" Path
     bidirectional_driver: $ => seq(
       field('left', $.path),
@@ -409,16 +493,49 @@ module.exports = grammar({
     ),
 
     // ModDefStmtSocket :=
-    //     DocString? Annotations "client" "socket" Ident "of" Ofness GenericsParams? ItBlock?
-    //   | DocString? Annotations "server" "socket" Ident "of" Ofness GenericsParams? ItBlock?
+    //     DocString? Annotations ClientKw "socket" Ident "of" Ofness
+    //         GenericsParams? ItBlock? WhereClause?
+    //   | DocString? Annotations ServerKw "socket" Ident "of" Ofness
+    //         GenericsParams? ItBlock? WhereClause?
+    //   | DocString? Annotations ClientKw "socket" Ident "of" Ofness
+    //         GenericsParams? WhereClause ItBlock
+    //   | DocString? Annotations ServerKw "socket" Ident "of" Ofness
+    //         GenericsParams? WhereClause ItBlock
+    //
+    // ClientKw := "client" | "forward"
+    // ServerKw := "server" | "reverse"
+    //
+    // The where clause comes after the body, or (when required) before a
+    // mandatory body.  A comma-separated clause list would be ambiguous with
+    // the comma-separated entry list of a clause, so each clause carries its
+    // own `where` keyword.
     socket_instance: $ => decorated($,
-      field('role', choice('client', 'server')),
+      field('role', choice('client', 'forward', 'server', 'reverse')),
       'socket',
       field('name', $.identifier),
       'of',
       field('socket', $.ofness),
       optional(field('arguments', $.generic_args)),
-      optional(field('body', $.block)),
+      choice(
+        seq(
+          optional(field('body', $.block)),
+          optional(field('where', $.where_clause)),
+        ),
+        seq(
+          field('where', $.where_clause),
+          field('body', $.block),
+        ),
+      ),
+    ),
+
+    // WhereClause := WhereClauseList
+    // WhereClauseList := ("where" WhereClauseItem)* ("where" WhereClauseItem)
+    where_clause: $ => repeat1(seq('where', $.where_clause_item)),
+
+    // WhereClauseItem := Path DependsonList
+    where_clause_item: $ => seq(
+      field('carrier', $.path),
+      field('dependson', $.dependson_list),
     ),
 
     // If := "if" "{" IfArm* "}"
@@ -853,7 +970,7 @@ module.exports = grammar({
       /0x[0-9a-fA-F](_?[0-9a-fA-F])*w[0-9]+/,
     )),
 
-    // "Str" := "([^"\\]|\\t|\\n|\\r|\\0)*"
+    // "Str" := "([^"\\]|\\[abefnrtv\\'"?]|\\x[0-9a-fA-F]{2}|\\[0-7]{1,3})*"
     string_literal: $ => seq(
       '"',
       repeat(choice(
@@ -865,7 +982,11 @@ module.exports = grammar({
 
     string_content: _ => token.immediate(prec(1, /[^"\\]+/)),
 
-    escape_sequence: _ => token.immediate(/\\[tnr0]/),
+    escape_sequence: _ => token.immediate(choice(
+      /\\[abefnrtv\\'"?]/,
+      /\\x[0-9a-fA-F]{2}/,
+      /\\[0-7]{1,3}/,
+    )),
 
     // "Ident"
     identifier: _ => /[_a-zA-Z][_a-zA-Z0-9]*/,
