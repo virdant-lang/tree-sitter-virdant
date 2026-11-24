@@ -81,25 +81,24 @@ function armBody($, nestedIf, nestedMatch, nestedLet) {
 /**
  * Component tail shared by all `ModDefStmtComponent` variants:
  *
- *     Ident ":" Type DependsonList? [DefaultClause?] [OnClause?] ItBlock?
+ *     Ident ":" Type OnClause? DependsonList? DefaultClause? ItBlock?
+ *
+ * Mirrors the compiler grammar (virdant.lalrpop `ModDefStmtComponent`),
+ * which shares one production across all kinds and allows every optional
+ * clause on every kind (narrowed down semantically later).
  *
  * @param {GrammarSymbols<string>} $
- * @param {boolean} withDefault
- * @param {boolean} withOn
- * @param {boolean} withAsync
  */
-function componentRest($, withDefault, withOn, withAsync) {
-  const parts = [
+function componentRest($) {
+  return [
     field('name', $.identifier),
     ':',
     field('type', $.type),
+    optional(field('on', $.on_clause)),
     optional(field('dependson', $.dependson_list)),
+    optional(field('default', $.default_clause)),
+    optional(field('body', $.block)),
   ];
-  if (withDefault) parts.push(optional(field('default', $.default_clause)));
-  if (withOn) parts.push(optional(field('on', $.on_clause)));
-  if (withAsync) parts.push(optional(field('async', 'async')));
-  parts.push(optional(field('body', $.block)));
-  return parts;
 }
 
 module.exports = grammar({
@@ -326,10 +325,11 @@ module.exports = grammar({
     // CosiKw := "cosi" | "outgoing"
     // SociKw := "soci" | "incoming"
     channel_def: $ => decorated($,
-      field('direction', choice('cosi', 'outgoing', 'soci', 'incoming')),
+      field('direction', choice('outgoing', 'incoming')),
       field('name', $.identifier),
       ':',
       field('type', $.type),
+      optional(field('on', $.on_clause)),
       optional(field('dependson', $.dependson_list)),
     ),
 
@@ -376,24 +376,24 @@ module.exports = grammar({
     ),
 
     // ModDefStmtComponent :=
-    //     DocString? Annotations "incoming"         Ident ":" Type DependsonList? OnClause? ItBlock?
-    //   | DocString? Annotations "outgoing"         Ident ":" Type DependsonList? DefaultClause? OnClause? ItBlock?
-    //   | DocString? Annotations "bus"              Ident ":" Type DependsonList? ItBlock?
-    //   | DocString? Annotations "net"              Ident ":" Type DependsonList? ItBlock?
-    //   | DocString? Annotations "outgoing" "wire"  Ident ":" Type DependsonList? DefaultClause? OnClause? ItBlock?
-    //   | DocString? Annotations "outgoing" "reg"   Ident ":" Type DependsonList? DefaultClause? OnClause? ItBlock?
-    //   | DocString? Annotations "wire"             Ident ":" Type DependsonList? OnClause? ItBlock?
-    //   | DocString? Annotations "reg"              Ident ":" Type DependsonList? OnClause? ItBlock?
+    //     DocString? Annotations "incoming"         Ident ":" Type OnClause? DependsonList? DefaultClause? ItBlock?
+    //   | DocString? Annotations "outgoing"         Ident ":" Type OnClause? DependsonList? DefaultClause? ItBlock?
+    //   | DocString? Annotations "bus"              Ident ":" Type OnClause? DependsonList? DefaultClause? ItBlock?
+    //   | DocString? Annotations "net"              Ident ":" Type OnClause? DependsonList? DefaultClause? ItBlock?
+    //   | DocString? Annotations "outgoing" "wire"  Ident ":" Type OnClause? DependsonList? DefaultClause? ItBlock?
+    //   | DocString? Annotations "outgoing" "reg"   Ident ":" Type OnClause? DependsonList? DefaultClause? ItBlock?
+    //   | DocString? Annotations "wire"             Ident ":" Type OnClause? DependsonList? DefaultClause? ItBlock?
+    //   | DocString? Annotations "reg"              Ident ":" Type OnClause? DependsonList? DefaultClause? ItBlock?
     component: $ => decorated($,
       choice(
-        seq('incoming', ...componentRest($, false, true, true)),
-        seq('outgoing', ...componentRest($, true, true, true)),
-        seq('outgoing', 'wire', ...componentRest($, true, true, true)),
-        seq('outgoing', 'reg', ...componentRest($, true, true, false)),
-        seq('wire', ...componentRest($, false, true, true)),
-        seq('reg', ...componentRest($, false, true, false)),
-        seq('bus', ...componentRest($, false, false, false)),
-        seq('net', ...componentRest($, false, false, false)),
+        seq('incoming', ...componentRest($)),
+        seq('outgoing', ...componentRest($)),
+        seq('outgoing', 'wire', ...componentRest($)),
+        seq('outgoing', 'reg', ...componentRest($)),
+        seq('wire', ...componentRest($)),
+        seq('reg', ...componentRest($)),
+        seq('bus', ...componentRest($)),
+        seq('net', ...componentRest($)),
       ),
     ),
 
@@ -438,9 +438,12 @@ module.exports = grammar({
     ),
 
     // OnClause := "on" Expr
-    on_clause: $ => seq(
-      'on',
-      field('clock', $._expression),
+    on_clause: $ => choice(
+      seq(
+        'on',
+        field('clock', $._expression),
+      ),
+      'async',
     ),
 
     // DefaultClause := "default" Expr

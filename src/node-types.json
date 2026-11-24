@@ -1279,19 +1279,11 @@
         "required": true,
         "types": [
           {
-            "type": "cosi",
-            "named": false
-          },
-          {
             "type": "incoming",
             "named": false
           },
           {
             "type": "outgoing",
-            "named": false
-          },
-          {
-            "type": "soci",
             "named": false
           }
         ]
@@ -1312,6 +1304,16 @@
         "types": [
           {
             "type": "identifier",
+            "named": true
+          }
+        ]
+      },
+      "on": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "on_clause",
             "named": true
           }
         ]
@@ -1339,16 +1341,6 @@
           {
             "type": "annotation",
             "named": true
-          }
-        ]
-      },
-      "async": {
-        "multiple": false,
-        "required": false,
-        "types": [
-          {
-            "type": "async",
-            "named": false
           }
         ]
       },
@@ -2740,7 +2732,7 @@
     "fields": {
       "clock": {
         "multiple": false,
-        "required": true,
+        "required": false,
         "types": [
           {
             "type": "_expression",
@@ -3877,10 +3869,6 @@
     "extra": true
   },
   {
-    "type": "cosi",
-    "named": false
-  },
-  {
     "type": "default",
     "named": false
   },
@@ -4014,10 +4002,6 @@
   },
   {
     "type": "server",
-    "named": false
-  },
-  {
-    "type": "soci",
     "named": false
   },
   {

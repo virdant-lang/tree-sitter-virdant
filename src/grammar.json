@@ -1217,15 +1217,7 @@
             "members": [
               {
                 "type": "STRING",
-                "value": "cosi"
-              },
-              {
-                "type": "STRING",
                 "value": "outgoing"
-              },
-              {
-                "type": "STRING",
-                "value": "soci"
               },
               {
                 "type": "STRING",
@@ -1253,6 +1245,22 @@
             "type": "SYMBOL",
             "name": "type"
           }
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "FIELD",
+              "name": "on",
+              "content": {
+                "type": "SYMBOL",
+                "name": "on_clause"
+              }
+            },
+            {
+              "type": "BLANK"
+            }
+          ]
         },
         {
           "type": "CHOICE",
@@ -1523,22 +1531,6 @@
                   "members": [
                     {
                       "type": "FIELD",
-                      "name": "dependson",
-                      "content": {
-                        "type": "SYMBOL",
-                        "name": "dependson_list"
-                      }
-                    },
-                    {
-                      "type": "BLANK"
-                    }
-                  ]
-                },
-                {
-                  "type": "CHOICE",
-                  "members": [
-                    {
-                      "type": "FIELD",
                       "name": "on",
                       "content": {
                         "type": "SYMBOL",
@@ -1555,10 +1547,26 @@
                   "members": [
                     {
                       "type": "FIELD",
-                      "name": "async",
+                      "name": "dependson",
                       "content": {
-                        "type": "STRING",
-                        "value": "async"
+                        "type": "SYMBOL",
+                        "name": "dependson_list"
+                      }
+                    },
+                    {
+                      "type": "BLANK"
+                    }
+                  ]
+                },
+                {
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "FIELD",
+                      "name": "default",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "default_clause"
                       }
                     },
                     {
@@ -1616,6 +1624,22 @@
                   "members": [
                     {
                       "type": "FIELD",
+                      "name": "on",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "on_clause"
+                      }
+                    },
+                    {
+                      "type": "BLANK"
+                    }
+                  ]
+                },
+                {
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "FIELD",
                       "name": "dependson",
                       "content": {
                         "type": "SYMBOL",
@@ -1636,38 +1660,6 @@
                       "content": {
                         "type": "SYMBOL",
                         "name": "default_clause"
-                      }
-                    },
-                    {
-                      "type": "BLANK"
-                    }
-                  ]
-                },
-                {
-                  "type": "CHOICE",
-                  "members": [
-                    {
-                      "type": "FIELD",
-                      "name": "on",
-                      "content": {
-                        "type": "SYMBOL",
-                        "name": "on_clause"
-                      }
-                    },
-                    {
-                      "type": "BLANK"
-                    }
-                  ]
-                },
-                {
-                  "type": "CHOICE",
-                  "members": [
-                    {
-                      "type": "FIELD",
-                      "name": "async",
-                      "content": {
-                        "type": "STRING",
-                        "value": "async"
                       }
                     },
                     {
@@ -1729,6 +1721,22 @@
                   "members": [
                     {
                       "type": "FIELD",
+                      "name": "on",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "on_clause"
+                      }
+                    },
+                    {
+                      "type": "BLANK"
+                    }
+                  ]
+                },
+                {
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "FIELD",
                       "name": "dependson",
                       "content": {
                         "type": "SYMBOL",
@@ -1749,38 +1757,6 @@
                       "content": {
                         "type": "SYMBOL",
                         "name": "default_clause"
-                      }
-                    },
-                    {
-                      "type": "BLANK"
-                    }
-                  ]
-                },
-                {
-                  "type": "CHOICE",
-                  "members": [
-                    {
-                      "type": "FIELD",
-                      "name": "on",
-                      "content": {
-                        "type": "SYMBOL",
-                        "name": "on_clause"
-                      }
-                    },
-                    {
-                      "type": "BLANK"
-                    }
-                  ]
-                },
-                {
-                  "type": "CHOICE",
-                  "members": [
-                    {
-                      "type": "FIELD",
-                      "name": "async",
-                      "content": {
-                        "type": "STRING",
-                        "value": "async"
                       }
                     },
                     {
@@ -1842,6 +1818,22 @@
                   "members": [
                     {
                       "type": "FIELD",
+                      "name": "on",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "on_clause"
+                      }
+                    },
+                    {
+                      "type": "BLANK"
+                    }
+                  ]
+                },
+                {
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "FIELD",
                       "name": "dependson",
                       "content": {
                         "type": "SYMBOL",
@@ -1862,22 +1854,6 @@
                       "content": {
                         "type": "SYMBOL",
                         "name": "default_clause"
-                      }
-                    },
-                    {
-                      "type": "BLANK"
-                    }
-                  ]
-                },
-                {
-                  "type": "CHOICE",
-                  "members": [
-                    {
-                      "type": "FIELD",
-                      "name": "on",
-                      "content": {
-                        "type": "SYMBOL",
-                        "name": "on_clause"
                       }
                     },
                     {
@@ -1935,22 +1911,6 @@
                   "members": [
                     {
                       "type": "FIELD",
-                      "name": "dependson",
-                      "content": {
-                        "type": "SYMBOL",
-                        "name": "dependson_list"
-                      }
-                    },
-                    {
-                      "type": "BLANK"
-                    }
-                  ]
-                },
-                {
-                  "type": "CHOICE",
-                  "members": [
-                    {
-                      "type": "FIELD",
                       "name": "on",
                       "content": {
                         "type": "SYMBOL",
@@ -1967,10 +1927,26 @@
                   "members": [
                     {
                       "type": "FIELD",
-                      "name": "async",
+                      "name": "dependson",
                       "content": {
-                        "type": "STRING",
-                        "value": "async"
+                        "type": "SYMBOL",
+                        "name": "dependson_list"
+                      }
+                    },
+                    {
+                      "type": "BLANK"
+                    }
+                  ]
+                },
+                {
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "FIELD",
+                      "name": "default",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "default_clause"
                       }
                     },
                     {
@@ -2028,6 +2004,22 @@
                   "members": [
                     {
                       "type": "FIELD",
+                      "name": "on",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "on_clause"
+                      }
+                    },
+                    {
+                      "type": "BLANK"
+                    }
+                  ]
+                },
+                {
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "FIELD",
                       "name": "dependson",
                       "content": {
                         "type": "SYMBOL",
@@ -2044,10 +2036,10 @@
                   "members": [
                     {
                       "type": "FIELD",
-                      "name": "on",
+                      "name": "default",
                       "content": {
                         "type": "SYMBOL",
-                        "name": "on_clause"
+                        "name": "default_clause"
                       }
                     },
                     {
@@ -2105,10 +2097,42 @@
                   "members": [
                     {
                       "type": "FIELD",
+                      "name": "on",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "on_clause"
+                      }
+                    },
+                    {
+                      "type": "BLANK"
+                    }
+                  ]
+                },
+                {
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "FIELD",
                       "name": "dependson",
                       "content": {
                         "type": "SYMBOL",
                         "name": "dependson_list"
+                      }
+                    },
+                    {
+                      "type": "BLANK"
+                    }
+                  ]
+                },
+                {
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "FIELD",
+                      "name": "default",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "default_clause"
                       }
                     },
                     {
@@ -2166,10 +2190,42 @@
                   "members": [
                     {
                       "type": "FIELD",
+                      "name": "on",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "on_clause"
+                      }
+                    },
+                    {
+                      "type": "BLANK"
+                    }
+                  ]
+                },
+                {
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "FIELD",
                       "name": "dependson",
                       "content": {
                         "type": "SYMBOL",
                         "name": "dependson_list"
+                      }
+                    },
+                    {
+                      "type": "BLANK"
+                    }
+                  ]
+                },
+                {
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "FIELD",
+                      "name": "default",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "default_clause"
                       }
                     },
                     {
@@ -2382,19 +2438,28 @@
       ]
     },
     "on_clause": {
-      "type": "SEQ",
+      "type": "CHOICE",
       "members": [
         {
-          "type": "STRING",
-          "value": "on"
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "STRING",
+              "value": "on"
+            },
+            {
+              "type": "FIELD",
+              "name": "clock",
+              "content": {
+                "type": "SYMBOL",
+                "name": "_expression"
+              }
+            }
+          ]
         },
         {
-          "type": "FIELD",
-          "name": "clock",
-          "content": {
-            "type": "SYMBOL",
-            "name": "_expression"
-          }
+          "type": "STRING",
+          "value": "async"
         }
       ]
     },
